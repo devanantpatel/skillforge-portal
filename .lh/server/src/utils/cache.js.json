@@ -1,0 +1,18 @@
+{
+    "sourceFile": "server/src/utils/cache.js",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1795884022771,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1795884022771,
+            "name": "Commit-0",
+            "content": "const NodeCache = require('node-cache');\r\n\r\n// stdTTL: 300 seconds (5 minutes tak data RAM mein cache rahega)\r\nconst cache = new NodeCache({ stdTTL: 300, checkperiod: 60 });\r\n\r\nmodule.exports = cache;"
+        }
+    ]
+}

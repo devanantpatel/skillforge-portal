@@ -1,0 +1,18 @@
+{
+    "sourceFile": "server/src/controllers/admin.controller.js",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1795884194547,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1795884194547,
+            "name": "Commit-0",
+            "content": "const prisma = require('../config/db');\r\n\r\n// 1. Platform Live Analytics Dashboard\r\nexports.getSystemStats = async (req, res, next) => {\r\n  try {\r\n    const [totalUsers, totalCourses, totalEnrollments, blockedUsers] = await Promise.all([\r\n      prisma.user.count(),\r\n      prisma.course.count(),\r\n      prisma.enrollment.count(),\r\n      prisma.user.count({ where: { isBlocked: true } })\r\n    ]);\r\n\r\n    res.status(200).json({\r\n      success: true,\r\n      stats: { totalUsers, totalCourses, totalEnrollments, blockedUsers }\r\n    });\r\n  } catch (error) {\r\n    next(error);\r\n  }\r\n};\r\n\r\n// 2. Get All Users List (Control Table ke liye)\r\nexports.getAllUsers = async (req, res, next) => {\r\n  try {\r\n    const users = await prisma.user.findMany({\r\n      select: {\r\n        id: true,\r\n        name: true,\r\n        email: true,\r\n        role: true,\r\n        isBlocked: true,\r\n        createdAt: true,\r\n        _count: { select: { enrollments: true, courses: true } }\r\n      },\r\n      orderBy: { createdAt: 'desc' }\r\n    });\r\n    res.status(200).json({ success: true, data: users });\r\n  } catch (error) {\r\n    next(error);\r\n  }\r\n};\r\n\r\n// 3. Block / Unblock User + Force Logout\r\nexports.toggleBlockUser = async (req, res, next) => {\r\n  try {\r\n    const { userId } = req.params;\r\n    const { isBlocked } = req.body;\r\n\r\n    const updatedUser = await prisma.user.update({\r\n      where: { id: userId },\r\n      data: {\r\n        isBlocked,\r\n        refreshToken: isBlocked ? null : undefined // Block hote hi refresh token destroy!\r\n      },\r\n      select: { id: true, name: true, email: true, isBlocked: true }\r\n    });\r\n\r\n    res.status(200).json({\r\n      success: true,\r\n      message: `User ${isBlocked ? 'blocked & logged out' : 'unblocked'}`,\r\n      data: updatedUser\r\n    });\r\n  } catch (error) {\r\n    next(error);\r\n  }\r\n};\r\n\r\n"
+        }
+    ]
+}
