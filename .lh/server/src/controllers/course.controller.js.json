@@ -1,0 +1,18 @@
+{
+    "sourceFile": "server/src/controllers/course.controller.js",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1795884138167,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1795884138167,
+            "name": "Commit-0",
+            "content": "const { z } = require('zod');\r\nconst prisma = require('../config/db');\r\nconst cache = require('../utils/cache');\r\n\r\nconst courseSchema = z.object({\r\n  title: z.string().min(3, 'Title too short'),\r\n  description: z.string().min(10, 'Description too short'),\r\n  price: z.number().min(0).default(0),\r\n  isPublished: z.boolean().optional()\r\n});\r\n\r\n// 1. GET ALL COURSES (With Pagination + Caching for High Traffic)\r\nexports.getAllCourses = async (req, res, next) => {\r\n  try {\r\n    const page = parseInt(req.query.page) || 1;\r\n    const limit = parseInt(req.query.limit) || 10;\r\n    const skip = (page - 1) * limit;\r\n\r\n    const cacheKey = `courses_page_${page}_limit_${limit}`;\r\n    const cachedData = cache.get(cacheKey);\r\n\r\n    // Agar RAM mein data hai toh DB ko hit mat karo\r\n    if (cachedData) {\r\n      return res.status(200).json({ ...cachedData, source: 'CACHE_HIT' });\r\n    }\r\n\r\n    // Parallel DB queries (Data + Total Count ek saath)\r\n    const [courses, total] = await Promise.all([\r\n      prisma.course.findMany({\r\n        where: { isPublished: true },\r\n        skip,\r\n        take: limit,\r\n        include: { instructor: { select: { id: true, name: true } } },\r\n        orderBy: { createdAt: 'desc' }\r\n      }),\r\n      prisma.course.count({ where: { isPublished: true } })\r\n    ]);\r\n\r\n    const responsePayload = {\r\n      success: true,\r\n      data: courses,\r\n      pagination: { total, page, pages: Math.ceil(total / limit) }\r\n    };\r\n\r\n    cache.set(cacheKey, responsePayload); // Cache mein save karein\r\n    res.status(200).json({ ...responsePayload, source: 'DATABASE' });\r\n  } catch (error) {\r\n    next(error);\r\n  }\r\n};\r\n\r\n// 2. CREATE COURSE (Sirf INSTRUCTOR ya ADMIN)\r\nexports.createCourse = async (req, res, next) => {\r\n  try {\r\n    const validated = courseSchema.parse(req.body);\r\n\r\n    const course = await prisma.course.create({\r\n      data: {\r\n        ...validated,\r\n        isPublished: validated.isPublished ?? true,\r\n        instructorId: req.user.id\r\n      }\r\n    });\r\n\r\n    // Purana course list cache invalidate karein\r\n    cache.flushAll();\r\n\r\n    res.status(201).json({ success: true, data: course });\r\n  } catch (error) {\r\n    if (error instanceof z.ZodError) {\r\n      return res.status(400).json({ success: false, message: error.errors[0].message });\r\n    }\r\n    next(error);\r\n  }\r\n};\r\n\r\n// 3. ENROLL IN COURSE (Student Action)\r\nexports.enrollCourse = async (req, res, next) => {\r\n  try {\r\n    const { courseId } = req.params;\r\n\r\n    const enrollment = await prisma.enrollment.create({\r\n      data: {\r\n        userId: req.user.id,\r\n        courseId\r\n      }\r\n    });\r\n\r\n    res.status(201).json({ success: true, message: 'Enrolled successfully', data: enrollment });\r\n  } catch (error) {\r\n    // Prisma P2002 error code = Unique constraint failed (Already enrolled)\r\n    if (error.code === 'P2002') {\r\n      return res.status(409).json({ success: false, message: 'You are already enrolled in this course' });\r\n    }\r\n    next(error);\r\n  }\r\n};"
+        }
+    ]
+}

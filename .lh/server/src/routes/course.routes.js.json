@@ -1,0 +1,18 @@
+{
+    "sourceFile": "server/src/routes/course.routes.js",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1795884245174,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1795884245174,
+            "name": "Commit-0",
+            "content": "const express = require('express');\r\nconst router = express.Router();\r\nconst courseController = require('../controllers/course.controller');\r\nconst { protect, authorize } = require('../middlewares/auth.middleware');\r\n\r\nrouter.get('/', courseController.getAllCourses); // Public route (Cached)\r\nrouter.post('/', protect, authorize('INSTRUCTOR', 'ADMIN'), courseController.createCourse);\r\nrouter.post('/:courseId/enroll', protect, authorize('STUDENT', 'ADMIN'), courseController.enrollCourse);\r\n\r\nmodule.exports = router;"
+        }
+    ]
+}
